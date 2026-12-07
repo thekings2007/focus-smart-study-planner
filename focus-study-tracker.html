@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FOCUS — Smart Study Planner</title>
+<style>
+:root{
+  --bg:#06080b;
+  --panel:rgba(18,22,28,.78);
+  --panel2:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.09);
+  --text:#f4f7fb;
+  --muted:#87909c;
+  --green:#78f3a3;
+  --green2:#48d981;
+  --red:#ff707a;
+  --yellow:#f2c45e;
+  --blue:#72b5ff;
+  --purple:#b38cff;
+  --shadow:0 30px 90px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  min-height:100vh;
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(circle at 10% 8%,rgba(114,181,255,.11),transparent 26%),
+    radial-gradient(circle at 92% 18%,rgba(179,140,255,.08),transparent 24%),
+    radial-gradient(circle at 85% 92%,rgba(120,243,163,.09),transparent 28%),
+    var(--bg);
+  overflow-x:hidden;
+}
+body:before{
+  content:"";position:fixed;inset:-20%;pointer-events:none;opacity:.28;
+  background-image:radial-gradient(circle,rgba(255,255,255,.035) 0 1px,transparent 1px);
+  background-size:5px 5px;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.42}
+a{text-decoration:none;color:inherit}
+.shell{width:min(1380px,94vw);margin:28px auto 70px;position:relative}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  margin-bottom:18px;
+}
+.brand{font-size:13px;font-weight:850;letter-spacing:.24em}
+.top-actions{display:flex;gap:8px;align-items:center}
+.top-btn{
+  border:1px solid var(--line);background:rgba(255,255,255,.045);color:#e9edf2;
+  border-radius:12px;padding:10px 13px;font-size:12px;font-weight:750;
+}
+.top-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.075)}
+.live{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:#4b5560;box-shadow:0 0 0 5px rgba(75,85,96,.1)}
+.running .dot{background:var(--green);box-shadow:0 0 0 5px rgba(120,243,163,.1),0 0 20px rgba(120,243,163,.38)}
+.break-mode .dot{background:var(--red);box-shadow:0 0 0 5px rgba(255,112,122,.1),0 0 20px rgba(255,112,122,.35)}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:27px;
+  backdrop-filter:blur(22px);box-shadow:var(--shadow)
+}
+.grid-main{display:grid;grid-template-columns:1.18fr .82fr;gap:18px}
+.hero{
+  min-height:620px;padding:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;text-align:center;overflow:hidden;
+}
+.hero:after{
+  content:"";position:absolute;width:390px;height:390px;border-radius:50%;
+  background:rgba(120,243,163,.07);filter:blur(75px);transition:.5s
+}
+.break-mode .hero:after{background:rgba(255,112,122,.08)}
+.hero>*{position:relative;z-index:1}
+.eyebrow,.section-kicker{
+  color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.18em
+}
+.eyebrow{margin-bottom:12px}
+.hero-status{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfd5dc;margin-bottom:15px}
+.timer{
+  font-size:clamp(58px,7.6vw,106px);font-weight:800;letter-spacing:-.075em;
+  font-variant-numeric:tabular-nums;line-height:.93
+}
+.subject-now{
+  margin-top:15px;font-size:17px;font-weight:750;color:#f3f5f8
+}
+.subject-sub{margin-top:5px;font-size:12px;color:var(--muted)}
+.ring{
+  width:174px;height:174px;border-radius:50%;margin:31px 0 24px;
+  display:grid;place-items:center;position:relative;border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 0 55px rgba(255,255,255,.025),0 0 70px rgba(120,243,163,.055)
+}
+.ring:before{
+  content:"";position:absolute;inset:10px;border-radius:50%;
+  border:1px dashed rgba(255,255,255,.11);animation:spin 18s linear infinite
+}
+.ring:after{
+  content:"";width:9px;height:9px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 18px var(--green);animation:pulse 1.8s ease-in-out infinite
+}
+.break-mode .ring:after{background:var(--red);box-shadow:0 0 18px var(--red)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.65);opacity:.5}}
+.message{min-height:19px;font-size:12px;color:#aeb6c1;margin-bottom:18px}
+.actions{width:min(520px,100%);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{
+  border:0;border-radius:15px;padding:14px 17px;font-weight:800;font-size:13px;
+  transition:.2s transform,.2s background,.2s opacity
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:#fff;color:#090b0e}
+.btn-secondary{color:#edf0f4;background:rgba(255,255,255,.055);border:1px solid var(--line)}
+.btn-danger{color:#fff;background:rgba(255,112,122,.1);border:1px solid rgba(255,112,122,.24)}
+.btn-green{background:rgba(120,243,163,.1);border:1px solid rgba(120,243,163,.25);color:#dfffea}
+.btn-small{padding:9px 12px;border-radius:11px;font-size:11px}
+.side{padding:16px;display:flex;flex-direction:column;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat,.mini-stat{
+  padding:16px 13px;border-radius:18px;background:var(--panel2);border:1px solid var(--line)
+}
+.stat-name{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stat-value{font-size:21px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px}
+.panel-title{font-size:13px;font-weight:800}
+.camera-card{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--panel2)}
+.camera-head{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.camera-ai{font-size:9px;letter-spacing:.11em;color:var(--muted)}
+.video-wrap{aspect-ratio:16/10;background:#040507;position:relative;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+.scan{position:absolute;left:10%;right:10%;height:1px;top:17%;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(120,243,163,.85),transparent);
+  box-shadow:0 0 15px rgba(120,243,163,.34);pointer-events:none
+}
+.session-running .scan{opacity:.55;animation:scan 3.4s ease-in-out infinite}
+@keyframes scan{0%,100%{top:18%}50%{top:78%}}
+.cam-badge{position:absolute;left:12px;bottom:12px;padding:7px 10px;border-radius:999px;
+  background:rgba(0,0,0,.53);border:1px solid rgba(255,255,255,.1);font-size:10px;backdrop-filter:blur(10px)
+}
+.camera-bottom{padding:11px 14px;font-size:11px;color:var(--muted);line-height:1.45}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{padding:11px;border-radius:15px;background:var(--panel2);border:1px solid var(--line);font-size:10px;color:#c3c9d1}
+.check-icon{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4b5560;margin-right:7px}
+.check.ok .check-icon{background:var(--green);box-shadow:0 0 11px rgba(120,243,163,.42)}
+.check.warn .check-icon{background:var(--yellow);box-shadow:0 0 11px rgba(242,196,94,.38)}
+.helper{font-size:10px;color:#6f7782;line-height:1.55;padding:0 2px}
+.section-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:18px}
+.section-card{padding:20px}
+.day-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px
+}
+.date-nav{display:flex;align-items:center;gap:7px}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:#e8ecf0
+}
+.date-title{font-size:15px;font-weight:820}
+.date-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.schedule-list{display:grid;gap:8px;max-height:430px;overflow:auto;padding-right:2px}
+.schedule-item{
+  display:grid;grid-template-columns:86px 1fr auto;gap:11px;align-items:center;
+  padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.028);
+}
+.schedule-item.active{border-color:rgba(120,243,163,.32);box-shadow:inset 0 0 0 1px rgba(120,243,163,.07)}
+.timebox{font-variant-numeric:tabular-nums;font-size:11px;color:#cbd1d8;line-height:1.45}
+.subject-name{font-size:12px;font-weight:800}
+.subject-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;
+  font-size:9px;font-weight:800;border:1px solid var(--line);color:#cbd0d6
+}
+.badge.active{color:#ddffe9;border-color:rgba(120,243,163,.25);background:rgba(120,243,163,.08)}
+.badge.done{color:#9fa7b1;background:rgba(255,255,255,.035)}
+.empty{
+  padding:28px;text-align:center;color:var(--muted);font-size:11px;
+  border:1px dashed var(--line);border-radius:16px
+}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:grid;gap:5px}
+.field.full{grid-column:1/-1}
+.label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.input,.select{
+  width:100%;padding:10px 11px;color:#eef2f6;background:rgba(255,255,255,.045);
+  border:1px solid var(--line);border-radius:11px;outline:none
+}
+.input:focus,.select:focus{border-color:rgba(114,181,255,.45);box-shadow:0 0 0 3px rgba(114,181,255,.08)}
+.form-actions{display:flex;gap:8px;margin-top:11px}
+.form-actions .btn{flex:1}
+.upcoming{
+  margin-top:14px;padding:13px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.025)
+}
+.upcoming .small{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.upcoming .big{font-size:14px;font-weight:800;margin-top:4px}
+.progress-wrap{padding:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:16px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.progress-track{height:7px;background:rgba(255,255,255,.06);border-radius:99px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--green2));border-radius:99px;transition:width .35s}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mini-stat .stat-value{font-size:17px}
+.break-control{
+  margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end
+}
+.history{display:grid;gap:8px;max-height:310px;overflow:auto}
+.history-row{
+  display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+  padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.024)
+}
+.history-day{font-size:11px;font-weight:800}
+.history-meta{font-size:9px;color:var(--muted);margin-top:2px}
+.history-time{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.subject-history{display:grid;gap:7px;margin-top:10px}
+.subject-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px}
+.subject-row .bar{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.subject-row .bar span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:99px}
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.64);backdrop-filter:blur(12px);
+  display:none;align-items:center;justify-content:center;padding:18px;z-index:30
+}
+.modal.show{display:flex}
+.modal-card{
+  width:min(560px,96vw);max-height:90vh;overflow:auto;background:#0e1217;border:1px solid var(--line);
+  border-radius:23px;box-shadow:var(--shadow);padding:20px
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.modal-title{font-size:16px;font-weight:850}
+.close{width:33px;height:33px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+  padding:12px 15px;border-radius:13px;background:rgba(12,16,21,.95);border:1px solid var(--line);
+  font-size:11px;color:#edf1f5;opacity:0;pointer-events:none;transition:.25s;z-index:50;backdrop-filter:blur(14px)
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.reminder-banner{
+  position:fixed;right:18px;top:18px;width:min(330px,calc(100vw - 36px));padding:14px;
+  background:#10151b;border:1px solid rgba(120,243,163,.22);border-radius:17px;box-shadow:var(--shadow);
+  transform:translateX(120%);transition:.3s;z-index:40
+}
+.reminder-banner.show{transform:translateX(0)}
+.reminder-title{font-size:12px;font-weight:850}
+.reminder-text{font-size:10px;color:var(--muted);line-height:1.45;margin-top:4px}
+.reminder-actions{display:flex;gap:7px;margin-top:10px}
+.reminder-actions .btn{padding:8px 10px;font-size:10px}
+#nowPill{font-variant-numeric:tabular-nums;color:#aeb5bf}
+@media(max-width:1020px){.grid-main,.section-grid{grid-template-columns:1fr}}
+@media(max-width:650px){
+  .shell{width:94vw;margin-top:18px}
+  .topbar{align-items:flex-start;flex-direction:column}
+  .stats{grid-template-columns:1fr 1fr 1fr}
+  .hero{min-height:560px;padding:25px 16px}
+  .actions,.form-grid{grid-template-columns:1fr}
+  .schedule-item{grid-template-columns:1fr auto}
+  .timebox{grid-column:1/-1}
+  .checks{grid-template-columns:1fr}
+}
+
+/* ---------- Extra planner features ---------- */
+.copy-row{display:flex;gap:8px;margin-top:12px}
+.copy-row .btn{flex:1}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.metric-card{padding:13px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.025)}
+.metric-card .metric-name{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.metric-card .metric-value{font-size:18px;font-weight:850;margin-top:4px;font-variant-numeric:tabular-nums}
+.week-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:180px;margin-top:16px}
+.day-bar-wrap{height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px}
+.day-bar-track{height:135px;width:100%;max-width:42px;display:flex;align-items:flex-end;border-radius:12px;background:rgba(255,255,255,.035);overflow:hidden}
+.day-bar{width:100%;min-height:2px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,var(--green),var(--blue));transition:height .4s}
+.day-label{font-size:9px;color:var(--muted);text-align:center}
+.day-value{font-size:9px;color:#c9d0d7;font-variant-numeric:tabular-nums}
+.task-form{display:grid;grid-template-columns:1fr 145px auto;gap:8px}
+.task-list{display:grid;gap:7px;max-height:300px;overflow:auto;margin-top:11px}
+.task-item{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.024)}
+.task-check{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
+.task-text{font-size:11px;font-weight:700;line-height:1.35}
+.task-subject{font-size:9px;color:var(--muted);margin-top:2px}
+.task-item.done .task-text{text-decoration:line-through;color:#737c87}
+.task-delete{width:25px;height:25px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:#9ca5af}
+.data-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.data-note{font-size:9px;color:var(--muted);line-height:1.5;margin-top:8px}
+.focus-mode .section-grid,
+.focus-mode .side{display:none}
+.focus-mode .grid-main{grid-template-columns:1fr}
+.focus-mode .hero{min-height:calc(100vh - 100px)}
+.focus-mode .topbar{position:sticky;top:0;z-index:10}
+@media(max-width:800px){
+  .metric-grid{grid-template-columns:1fr 1fr}
+  .task-form{grid-template-columns:1fr 1fr}
+  .task-form .btn{grid-column:1/-1}
+}
+
+</style>
+</head>
+<body>
+<div class="shell" id="app">
+
+  <div class="topbar">
+    <div>
+      <div class="brand">FOCUS</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:5px">SMART STUDY PLANNER</div>
+    </div>
+    <div class="top-actions">
+      <div class="live"><span class="dot"></span><span id="statusText">Ready</span></div>
+      <button class="top-btn" id="notifyBtn">Enable reminders</button>
+      <button class="top-btn" id="focusBtn">Focus mode</button>
+      <button class="top-btn" id="settingsBtn">Settings</button>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <section class="card hero">
+      <div class="eyebrow" id="heroKicker">Study Session</div>
+      <div class="hero-status"><span class="dot"></span><span id="heroStatus">Ready to focus</span></div>
+      <div class="timer" id="timer">00:00:00</div>
+      <div class="subject-now" id="subjectNow">No active subject</div>
+      <div class="subject-sub" id="subjectSub">Add today's timetable to automate your subjects.</div>
+      <div class="ring"></div>
+      <div class="message" id="message">Start a session when you are ready. Camera monitoring works independently from the timer.</div>
+      <div class="actions">
+        <button class="btn btn-primary" id="startBtn">Start Studying</button>
+        <button class="btn btn-secondary" id="endBtn" disabled>End Session</button>
+      </div>
+      <div style="margin-top:10px;width:min(520px,100%);display:flex;gap:8px">
+        <button class="btn btn-green btn-small" id="manualBreakBtn" disabled>Take Break</button>
+        <button class="btn btn-secondary btn-small" id="calibrateBtn">Calibrate Camera</button>
+      </div>
+    </section>
+
+    <aside class="card side">
+      <div class="stats">
+        <div class="stat"><div class="stat-name">Today</div><div class="stat-value" id="studyStat">00:00:00</div></div>
+        <div class="stat"><div class="stat-name">Break</div><div class="stat-value" id="breakStat">00:00:00</div></div>
+        <div class="stat"><div class="stat-name">Breaks</div><div class="stat-value" id="breakCount">0</div></div>
+      </div>
+
+      <div class="camera-card">
+        <div class="camera-head">
+          <div><div class="panel-title">Camera Monitor</div><div style="font-size:9px;color:var(--muted);margin-top:3px">Presence + seated-position detection</div></div>
+          <div class="camera-ai" id="aiStatus">AI OFF</div>
+        </div>
+        <div class="video-wrap">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="scan"></div>
+          <div class="cam-badge" id="camBadge">Camera waiting</div>
+        </div>
+        <div class="camera-bottom" id="cameraInfo">Start a session to request the camera. AI loads separately from the timer.</div>
+      </div>
+
+      <div class="checks">
+        <div class="check" id="cameraCheck"><span class="check-icon"></span>Camera connected</div>
+        <div class="check" id="aiCheck"><span class="check-icon"></span>AI detection ready</div>
+        <div class="check" id="seatCheck"><span class="check-icon"></span><span id="seatText">Seated position not calibrated</span></div>
+        <div class="check" id="notifyCheck"><span class="check-icon"></span><span id="notifyText">Browser reminders off</span></div>
+      </div>
+
+      <div class="helper">
+        Keep the camera aimed at your normal study position. The app learns your seated position during calibration. Leaving the seated zone pauses study immediately; remaining away for 5 seconds creates a break.
+      </div>
+    </aside>
+  </div>
+
+  <div class="section-grid">
+    <section class="card section-card">
+      <div class="day-row">
+        <div>
+          <div class="section-kicker">Planner</div>
+          <div class="date-title" id="dateTitle">Today</div>
+          <div class="date-sub"><span id="dateText"></span> · <span id="nowPill">--:--:--</span></div>
+        </div>
+        <div class="date-nav">
+          <button class="icon-btn" id="prevDayBtn">‹</button>
+          <button class="icon-btn" id="todayBtn">•</button>
+          <button class="icon-btn" id="nextDayBtn">›</button>
+        </div>
+      </div>
+
+      <div class="schedule-list" id="scheduleList"></div>
+      <div class="upcoming" id="upcomingBox">
+        <div class="small">Next</div>
+        <div class="big" id="upcomingText">No upcoming subject</div>
+      </div>
+    </section>
+
+    <section class="card section-card">
+      <div class="panel-head">
+        <div>
+          <div class="section-kicker">Add to timetable</div>
+          <div class="panel-title">Plan your study day</div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="subjectInput">Subject</label>
+          <input class="input" id="subjectInput" placeholder="Physics" maxlength="40" />
+        </div>
+        <div class="field">
+          <label class="label" for="topicInput">Topic (optional)</label>
+          <input class="input" id="topicInput" placeholder="Current Electricity" maxlength="70" />
+        </div>
+        <div class="field">
+          <label class="label" for="startInput">Start</label>
+          <input class="input" id="startInput" type="time" value="18:00" />
+        </div>
+        <div class="field">
+          <label class="label" for="endInput">End</label>
+          <input class="input" id="endInput" type="time" value="19:00" />
+        </div>
+        <div class="field">
+          <label class="label" for="colorInput">Color</label>
+          <select class="select" id="colorInput">
+            <option value="green">Focus Green</option>
+            <option value="blue">Electric Blue</option>
+            <option value="purple">Deep Purple</option>
+            <option value="yellow">Warm Yellow</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="reminderInput">Reminder</label>
+          <select class="select" id="reminderInput">
+            <option value="0">At start</option>
+            <option value="5" selected>5 min before</option>
+            <option value="10">10 min before</option>
+            <option value="15">15 min before</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" id="addBlockBtn">Add Subject</button>
+        <button class="btn btn-secondary" id="clearDayBtn">Clear Day</button>
+      </div>
+      <div class="copy-row">
+        <button class="btn btn-secondary btn-small" id="copyToTomorrowBtn">Copy this day → tomorrow</button>
+        <button class="btn btn-secondary btn-small" id="copyFromYesterdayBtn">Copy yesterday → this day</button>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="section-kicker">Daily target</div>
+        <div style="display:flex;gap:8px;margin-top:7px">
+          <input class="input" id="goalInput" type="number" min="0.5" max="18" step="0.5" value="6" />
+          <button class="btn btn-secondary btn-small" id="saveGoalBtn">Save</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap" style="margin-top:12px">
+        <div class="progress-head"><span id="goalLabel">6h daily goal</span><strong id="goalPercent">0%</strong></div>
+        <div class="progress-track"><div class="progress-fill" id="goalFill"></div></div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-stat"><div class="stat-name">Planned</div><div class="stat-value" id="plannedTime">00:00</div></div>
+        <div class="mini-stat"><div class="stat-name">Completed</div><div class="stat-value" id="completedTime">00:00</div></div>
+      </div>
+
+      <div class="break-control">
+        <div class="field">
+          <label class="label" for="breakMinutes">Manual break length</label>
+          <input class="input" id="breakMinutes" type="number" min="1" max="60" value="5" />
+        </div>
+        <button class="btn btn-green btn-small" id="startManualBreakBtn" disabled>Start Break</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="section-grid">
+    <section class="card section-card">
+      <div class="panel-head">
+        <div>
+          <div class="section-kicker">Today at a glance</div>
+          <div class="panel-title">Subject progress</div>
+        </div>
+      </div>
+      <div id="subjectHistory" class="subject-history"></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="panel-head">
+        <div>
+          <div class="section-kicker">History</div>
+          <div class="panel-title">Recent study days</div>
+        </div>
+      </div>
+      <div id="history" class="history"></div>
+    </section>
+  </div>
+
+  <div class="section-grid">
+    <section class="card section-card">
+      <div class="panel-head">
+        <div>
+          <div class="section-kicker">Weekly analytics</div>
+          <div class="panel-title">Your last 7 days</div>
+        </div>
+        <div class="badge" id="weekRangeBadge">7-day view</div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-card"><div class="metric-name">7-day study</div><div class="metric-value" id="weekStudy">0h</div></div>
+        <div class="metric-card"><div class="metric-name">Average / day</div><div class="metric-value" id="weekAverage">0m</div></div>
+        <div class="metric-card"><div class="metric-name">Current streak</div><div class="metric-value" id="streakValue">0d</div></div>
+        <div class="metric-card"><div class="metric-name">Study ratio</div><div class="metric-value" id="focusRatio">100%</div></div>
+      </div>
+
+      <div class="week-chart" id="weekChart"></div>
+      <div class="data-note">Streak counts consecutive calendar days with at least 30 minutes recorded. Study ratio = study time ÷ (study + break time).</div>
+    </section>
+
+    <section class="card section-card">
+      <div class="panel-head">
+        <div>
+          <div class="section-kicker">Daily checklist</div>
+          <div class="panel-title">Study tasks</div>
+        </div>
+        <div class="badge" id="taskProgress">0 / 0</div>
+      </div>
+
+      <div class="task-form">
+        <input class="input" id="taskInput" placeholder="e.g. Finish 20 Physics MCQs" maxlength="100" />
+        <select class="select" id="taskSubjectSelect"><option value="">General Study</option></select>
+        <button class="btn btn-primary btn-small" id="addTaskBtn">Add task</button>
+      </div>
+
+      <div class="task-list" id="taskList"></div>
+      <div class="data-note">Tasks are saved separately for each day. Tick them off as you complete them.</div>
+    </section>
+  </div>
+</div>
+
+<div class="reminder-banner" id="reminderBanner">
+  <div class="reminder-title" id="reminderTitle">Next subject</div>
+  <div class="reminder-text" id="reminderText">Your next study block is starting.</div>
+  <div class="reminder-actions">
+    <button class="btn btn-primary" id="reminderStartBtn">Start session</button>
+    <button class="btn btn-secondary" id="reminderDismissBtn">Dismiss</button>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="section-kicker">Settings</div>
+        <div class="modal-title">Focus preferences</div>
+      </div>
+      <button class="close" id="closeSettingsBtn">×</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label class="label" for="absenceInput">Absence before break</label>
+        <select class="select" id="absenceInput">
+          <option value="3000">3 seconds</option>
+          <option value="5000" selected>5 seconds</option>
+          <option value="7000">7 seconds</option>
+          <option value="10000">10 seconds</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="reminderToggle">Schedule reminders</label>
+        <select class="select" id="reminderToggle">
+          <option value="on">On</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="soundToggle">Sound cues</label>
+        <select class="select" id="soundToggle">
+          <option value="on">On</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="calibrationSeconds">Camera calibration</label>
+        <select class="select" id="calibrationSeconds">
+          <option value="3">3 seconds</option>
+          <option value="4" selected>4 seconds</option>
+          <option value="5">5 seconds</option>
+          <option value="6">6 seconds</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveSettingsBtn">Save settings</button>
+    </div>
+
+    <div style="margin-top:17px">
+      <div class="section-kicker">Data backup</div>
+      <div class="panel-title" style="margin-top:3px">Keep a copy of your planner</div>
+      <div class="data-actions">
+        <button class="btn btn-secondary" id="exportDataBtn">Export backup</button>
+        <button class="btn btn-secondary" id="importDataBtn">Restore backup</button>
+      </div>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
+      <div class="data-note">Export creates a JSON backup of timetable, tasks, goals, settings, and study history. Restore replaces the current local data.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/+esm";
+
+/* -------------------- DOM -------------------- */
+const $ = id => document.getElementById(id);
+const app = $("app");
+const timerEl = $("timer");
+const studyStat = $("studyStat");
+const breakStat = $("breakStat");
+const breakCountEl = $("breakCount");
+const statusText = $("statusText");
+const heroStatus = $("heroStatus");
+const heroKicker = $("heroKicker");
+const subjectNow = $("subjectNow");
+const subjectSub = $("subjectSub");
+const modeMessage = $("message");
+const startBtn = $("startBtn");
+const endBtn = $("endBtn");
+const manualBreakBtn = $("manualBreakBtn");
+const startManualBreakBtn = $("startManualBreakBtn");
+const calibrateBtn = $("calibrateBtn");
+const video = $("video");
+const camBadge = $("camBadge");
+const cameraInfo = $("cameraInfo");
+const aiStatus = $("aiStatus");
+const cameraCheck = $("cameraCheck");
+const aiCheck = $("aiCheck");
+const seatCheck = $("seatCheck");
+const seatText = $("seatText");
+const notifyCheck = $("notifyCheck");
+const notifyText = $("notifyText");
+const notifyBtn = $("notifyBtn");
+const scheduleList = $("scheduleList");
+const dateTitle = $("dateTitle");
+const dateText = $("dateText");
+const nowPill = $("nowPill");
+const upcomingText = $("upcomingText");
+const plannedTimeEl = $("plannedTime");
+const completedTimeEl = $("completedTime");
+const goalInput = $("goalInput");
+const goalLabel = $("goalLabel");
+const goalPercent = $("goalPercent");
+const goalFill = $("goalFill");
+const subjectHistory = $("subjectHistory");
+const historyEl = $("history");
+const reminderBanner = $("reminderBanner");
+const reminderTitle = $("reminderTitle");
+const reminderText = $("reminderText");
+const reminderStartBtn = $("reminderStartBtn");
+const reminderDismissBtn = $("reminderDismissBtn");
+const toast = $("toast");
+const settingsModal = $("settingsModal");
+const taskInput = $("taskInput");
+const taskSubjectSelect = $("taskSubjectSelect");
+const taskList = $("taskList");
+const taskProgress = $("taskProgress");
+const weekChart = $("weekChart");
+const weekStudy = $("weekStudy");
+const weekAverage = $("weekAverage");
+const streakValue = $("streakValue");
+const focusRatio = $("focusRatio");
+const weekRangeBadge = $("weekRangeBadge");
+const focusBtn = $("focusBtn");
+
+/* -------------------- Storage -------------------- */
+const STORAGE_KEY = "focus-smart-planner-v2";
+const defaultData = {
+  schedules: {},
+  totals: {},
+  tasks: {},
+  settings: {
+    absenceMs: 5000,
+    reminders: true,
+    sound: true,
+    calibrationSeconds: 4
+  },
+  dailyGoalHours: 6
+};
+
+let data = loadData();
+
+function loadData(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if(!saved) return structuredClone(defaultData);
+    return {
+      schedules: saved.schedules || {},
+      totals: saved.totals || {},
+      tasks: saved.tasks || {},
+      settings: {...defaultData.settings, ...(saved.settings || {})},
+      dailyGoalHours: Number(saved.dailyGoalHours) || 6
+    };
+  }catch{
+    return structuredClone(defaultData);
+  }
+}
+function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+/* -------------------- Dates / timetable -------------------- */
+let selectedDateKey = localDateKey();
+
+function localDateKey(date = new Date()){
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,"0");
+  const d = String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+function dateFromKey(key){
+  const [y,m,d] = key.split("-").map(Number);
+  return new Date(y,m-1,d,12,0,0,0);
+}
+function displayDate(key){
+  const date = dateFromKey(key);
+  return date.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+function shiftDate(key, amount){
+  const d = dateFromKey(key);
+  d.setDate(d.getDate()+amount);
+  return localDateKey(d);
+}
+function hmToMinutes(hm){
+  const [h,m] = hm.split(":").map(Number);
+  return h*60+m;
+}
+function minutesToHHMM(min){
+  const h = Math.floor(min/60);
+  const m = min%60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+}
+function getSchedule(key = selectedDateKey){
+  return [...(data.schedules[key] || [])].sort((a,b)=>hmToMinutes(a.start)-hmToMinutes(b.start));
+}
+function getActiveBlock(date = new Date()){
+  const key = localDateKey(date);
+  const mins = date.getHours()*60 + date.getMinutes();
+  const sec = date.getSeconds();
+  return getSchedule(key).find(item => {
+    const start = hmToMinutes(item.start);
+    const end = hmToMinutes(item.end);
+    return mins + sec/60 >= start && mins + sec/60 < end;
+  }) || null;
+}
+function getNextBlock(date = new Date()){
+  const key = localDateKey(date);
+  const mins = date.getHours()*60 + date.getMinutes() + date.getSeconds()/60;
+  return getSchedule(key).find(item => hmToMinutes(item.start) > mins) || null;
+}
+function blockDurationSec(block){ return Math.max(0,(hmToMinutes(block.end)-hmToMinutes(block.start))*60); }
+function keyForTotal(dateKey = localDateKey()){ return dateKey; }
+
+function getTasks(key = selectedDateKey){
+  if(!data.tasks[key]) data.tasks[key] = [];
+  return data.tasks[key];
+}
+function subjectOptionsForSelectedDay(){
+  const subjects = [...new Set(getSchedule(selectedDateKey).map(b=>b.subject))];
+  return ['<option value="">General Study</option>', ...subjects.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)].join("");
+}
+function renderTaskList(){
+  const tasks = getTasks(selectedDateKey);
+  taskSubjectSelect.innerHTML = subjectOptionsForSelectedDay();
+  const done = tasks.filter(t=>t.done).length;
+  taskProgress.textContent = `${done} / ${tasks.length}`;
+
+  if(!tasks.length){
+    taskList.innerHTML = `<div class="empty">No tasks yet. Add small, specific tasks for this study day.</div>`;
+    return;
+  }
+
+  taskList.innerHTML = tasks.map(task=>`
+    <div class="task-item ${task.done?"done":""}">
+      <input class="task-check" type="checkbox" data-task-toggle="${task.id}" ${task.done?"checked":""} />
+      <div>
+        <div class="task-text">${escapeHtml(task.text)}</div>
+        <div class="task-subject">${escapeHtml(task.subject || "General Study")}</div>
+      </div>
+      <button class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button>
+    </div>
+  `).join("");
+
+  taskList.querySelectorAll("[data-task-toggle]").forEach(el=>{
+    el.addEventListener("change",()=>{
+      const task = getTasks(selectedDateKey).find(t=>t.id===el.dataset.taskToggle);
+      if(task){ task.done=el.checked; task.completedAt=el.checked?Date.now():null; saveData(); renderTaskList(); renderWeekly(); }
+    });
+  });
+  taskList.querySelectorAll("[data-task-delete]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      data.tasks[selectedDateKey]=getTasks(selectedDateKey).filter(t=>t.id!==el.dataset.taskDelete);
+      saveData();
+      renderTaskList();
+    });
+  });
+}
+function addTask(){
+  const text = taskInput.value.trim();
+  if(!text){ showToast("Enter a task first"); taskInput.focus(); return; }
+  const tasks=getTasks(selectedDateKey);
+  tasks.push({
+    id:crypto.randomUUID(),
+    text,
+    subject:taskSubjectSelect.value || "General Study",
+    done:false,
+    createdAt:Date.now(),
+    completedAt:null
+  });
+  saveData();
+  taskInput.value="";
+  renderTaskList();
+  showToast("Task added");
+}
+function copySchedule(fromKey,toKey){
+  const source=getSchedule(fromKey);
+  if(!source.length){showToast("No timetable to copy from");return}
+  data.schedules[toKey]=source.map(b=>({...b,id:crypto.randomUUID()}));
+  saveData();
+  renderPlanner();
+  showToast(`Copied ${source.length} study block${source.length>1?"s":""}`);
+}
+function dateLabelShort(key){
+  return dateFromKey(key).toLocaleDateString(undefined,{weekday:"short"});
+}
+function renderWeekly(){
+  const today=dateFromKey(localDateKey());
+  const keys=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);
+    d.setDate(today.getDate()-i);
+    keys.push(localDateKey(d));
+  }
+  const values=keys.map(k=>data.totals[k]?.study||0);
+  const breaks=keys.map(k=>data.totals[k]?.breaks||0);
+  const total=values.reduce((a,b)=>a+b,0);
+  const totalBreak=breaks.reduce((a,b)=>a+b,0);
+  const avg=total/7;
+  const ratio=(total+totalBreak)>0 ? Math.round(total/(total+totalBreak)*100) : 100;
+
+  weekStudy.textContent=formatShort(total);
+  weekAverage.textContent=formatShort(avg);
+  focusRatio.textContent=`${ratio}%`;
+  weekRangeBadge.textContent=`${dateLabelShort(keys[0])} – ${dateLabelShort(keys[6])}`;
+
+  let streak=0;
+  let checkDate=new Date(today);
+  // Today counts when >=30 min; otherwise allow the streak to continue from yesterday.
+  if((data.totals[localDateKey(today)]?.study||0) < 1800) checkDate.setDate(checkDate.getDate()-1);
+  while(true){
+    const k=localDateKey(checkDate);
+    if((data.totals[k]?.study||0) < 1800) break;
+    streak++;
+    checkDate.setDate(checkDate.getDate()-1);
+    if(streak>365) break;
+  }
+  streakValue.textContent=`${streak}d`;
+
+  const max=Math.max(1800,...values);
+  weekChart.innerHTML=keys.map((k,i)=>{
+    const sec=values[i];
+    const pct=Math.min(100,sec/max*100);
+    return `<div class="day-bar-wrap">
+      <div class="day-value">${formatShort(sec)}</div>
+      <div class="day-bar-track"><div class="day-bar" style="height:${Math.max(sec?4:2,pct)}%"></div></div>
+      <div class="day-label">${dateLabelShort(k)}<br>${dateFromKey(k).getDate()}</div>
+    </div>`;
+  }).join("");
+}
+function exportBackup(){
+  const backup={
+    app:"FOCUS Smart Study Planner",
+    version:3,
+    exportedAt:new Date().toISOString(),
+    data
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`focus-backup-${localDateKey()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("Backup downloaded");
+}
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(reader.result);
+      const incoming=parsed?.data || parsed;
+      if(!incoming || typeof incoming!=="object" || !incoming.schedules || !incoming.totals){
+        throw new Error("Invalid backup");
+      }
+      if(!confirm("Restore this backup? Your current local planner data will be replaced.")) return;
+      data={
+        schedules:incoming.schedules||{},
+        totals:incoming.totals||{},
+        tasks:incoming.tasks||{},
+        settings:{...defaultData.settings,...(incoming.settings||{})},
+        dailyGoalHours:Number(incoming.dailyGoalHours)||6
+      };
+      saveData();
+      renderPlanner();
+      updateMainDisplay();
+      updateNotificationUI();
+      resetCalibration();
+      showToast("Backup restored");
+    }catch(err){
+      console.error(err);
+      showToast("That file is not a valid FOCUS backup");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function getDayTotals(key = localDateKey()){
+  if(!data.totals[key]) data.totals[key] = {study:0, breaks:0, breakCount:0, bySubject:{}};
+  if(!data.totals[key].bySubject) data.totals[key].bySubject = {};
+  return data.totals[key];
+}
+
+/* -------------------- Session state -------------------- */
+let sessionStarted = false;
+let currentMode = "idle"; // idle | study | checking | break
+let currentSubjectId = null;
+let currentSubjectName = "General Study";
+let timerInterval = null;
+let absenceTimer = null;
+let manualBreakTimer = null;
+let breakReason = null;
+let toastTimer = null;
+let reminderHideTimer = null;
+let lastMinuteKey = "";
+let lastActiveSubjectId = null;
+
+let sessionStudySeconds = 0;
+let sessionBreakSeconds = 0;
+let sessionBreakCount = 0;
+let sessionBySubject = {};
+let currentBlockStudySeconds = {};
+
+function resetSessionState(){
+  sessionStudySeconds = 0;
+  sessionBreakSeconds = 0;
+  sessionBreakCount = 0;
+  sessionBySubject = {};
+  currentBlockStudySeconds = {};
+  currentSubjectId = null;
+  currentSubjectName = "General Study";
+  lastActiveSubjectId = null;
+}
+
+/* -------------------- UI helpers -------------------- */
+function formatTime(sec){
+  sec = Math.max(0,Math.floor(sec));
+  const h = Math.floor(sec/3600);
+  const m = Math.floor((sec%3600)/60);
+  const s = sec%60;
+  return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+}
+function formatShort(sec){
+  sec = Math.max(0,Math.floor(sec));
+  const h = Math.floor(sec/3600);
+  const m = Math.floor((sec%3600)/60);
+  if(h) return `${h}h ${String(m).padStart(2,"0")}m`;
+  return `${m}m`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showToast(text){
+  clearTimeout(toastTimer);
+  toast.textContent = text;
+  toast.classList.add("show");
+  toastTimer = setTimeout(()=>toast.classList.remove("show"),2400);
+}
+function playCue(type="start"){
+  if(!data.settings.sound) return;
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    const notes = type==="break" ? [440,330] : [523.25,659.25];
+    notes.forEach((freq,i)=>{
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = "sine";
+      gain.gain.setValueAtTime(.0001,now+i*.11);
+      gain.gain.exponentialRampToValueAtTime(.09,now+i*.11+.02);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.11+.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now+i*.11);
+      osc.stop(now+i*.11+.2);
+    });
+    setTimeout(()=>ctx.close().catch(()=>{}),800);
+  }catch{}
+}
+function systemNotify(title,body){
+  if(data.settings.reminders && "Notification" in window && Notification.permission==="granted"){
+    try{ new Notification(title,{body,tag:"focus-tracker"}); }catch{}
+  }
+}
+async function requestNotifications(){
+  if(!("Notification" in window)){
+    showToast("This browser does not support notifications");
+    return;
+  }
+  try{
+    const permission = await Notification.requestPermission();
+    updateNotificationUI();
+    if(permission==="granted") showToast("Desktop reminders enabled");
+    else showToast("Notifications remain off");
+  }catch{
+    showToast("Could not enable notifications");
+  }
+}
+function updateNotificationUI(){
+  const supported = "Notification" in window;
+  const granted = supported && Notification.permission==="granted";
+  notifyCheck.classList.remove("ok","warn");
+  if(granted){
+    notifyCheck.classList.add("ok");
+    notifyText.textContent = "Browser reminders enabled";
+    notifyBtn.textContent = "Reminders enabled";
+  }else{
+    notifyText.textContent = "Browser reminders off";
+    notifyBtn.textContent = "Enable reminders";
+    if(supported) notifyCheck.classList.add("warn");
+  }
+}
+
+/* -------------------- Goal + planner rendering -------------------- */
+function renderPlanner(){
+  const isToday = selectedDateKey===localDateKey();
+  dateTitle.textContent = isToday ? "Today" : dateFromKey(selectedDateKey).toLocaleDateString(undefined,{weekday:"long"});
+  dateText.textContent = displayDate(selectedDateKey);
+  const list = getSchedule(selectedDateKey);
+
+  if(!list.length){
+    scheduleList.innerHTML = `<div class="empty">No study blocks yet.<br>Add your first subject on the right.</div>`;
+  }else{
+    scheduleList.innerHTML = list.map(item=>{
+      const active = isToday && getActiveBlock() && getActiveBlock().id===item.id;
+      const now = new Date();
+      const ended = isToday && (now.getHours()*60+now.getMinutes()) >= hmToMinutes(item.end);
+      const colorMap = {green:"#78f3a3",blue:"#72b5ff",purple:"#b38cff",yellow:"#f2c45e"};
+      const c = colorMap[item.color] || colorMap.green;
+      return `
+      <div class="schedule-item ${active?"active":""}">
+        <div class="timebox">${escapeHtml(item.start)}<br>${escapeHtml(item.end)}</div>
+        <div>
+          <div class="subject-name" style="color:${c}">${escapeHtml(item.subject)}</div>
+          <div class="subject-meta">${escapeHtml(item.topic || "Study block")} · ${Math.round(blockDurationSec(item)/60)} min</div>
+        </div>
+        <div style="text-align:right">
+          <div class="badge ${active?"active":ended?"done":""}">${active?"NOW":ended?"DONE":"PLANNED"}</div>
+          <button class="top-btn" style="display:block;margin-top:6px;padding:5px 7px;font-size:9px" data-delete="${item.id}">Delete</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  const next = isToday ? getNextBlock() : list[0];
+  let upcomingLabel = "No upcoming subject";
+  if(next){
+    const now = new Date();
+    const nowSec = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds();
+    const startSec = hmToMinutes(next.start)*60;
+    const diff = Math.max(0,startSec-nowSec);
+    const dh = Math.floor(diff/3600), dm = Math.floor((diff%3600)/60), ds = diff%60;
+    const countdown = `${String(dh).padStart(2,"0")}:${String(dm).padStart(2,"0")}:${String(ds).padStart(2,"0")}`;
+    upcomingLabel = `${next.start} · ${next.subject}${next.topic ? " — "+next.topic : ""} · in ${countdown}`;
+  }
+  upcomingText.textContent = upcomingLabel;
+
+  scheduleList.querySelectorAll("[data-delete]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      deleteBlock(selectedDateKey,btn.dataset.delete);
+    });
+  });
+
+  goalInput.value = data.dailyGoalHours;
+  renderGoal();
+  renderSubjectHistory();
+  renderHistory();
+  renderTaskList();
+  renderWeekly();
+}
+
+function renderGoal(){
+  const day = getDayTotals(selectedDateKey);
+  const goalSec = data.dailyGoalHours*3600;
+  const completed = day.study || 0;
+  const pct = goalSec ? Math.min(100,Math.round(completed/goalSec*100)) : 0;
+  goalLabel.textContent = `${data.dailyGoalHours}h daily goal`;
+  goalPercent.textContent = `${pct}%`;
+  goalFill.style.width = `${pct}%`;
+  plannedTimeEl.textContent = formatShort(getSchedule(selectedDateKey).reduce((sum,b)=>sum+blockDurationSec(b),0));
+  completedTimeEl.textContent = formatShort(completed);
+}
+function renderSubjectHistory(){
+  const day = getDayTotals(selectedDateKey);
+  const plannedBy = {};
+  getSchedule(selectedDateKey).forEach(b=>{
+    plannedBy[b.subject] = (plannedBy[b.subject]||0)+blockDurationSec(b);
+  });
+  const subjects = [...new Set([...Object.keys(plannedBy),...Object.keys(day.bySubject||{})])];
+  if(!subjects.length){
+    subjectHistory.innerHTML = `<div class="empty">Subject-level progress will appear here after you add a timetable.</div>`;
+    return;
+  }
+  const maxPlan = Math.max(1,...subjects.map(s=>plannedBy[s]||0));
+  subjectHistory.innerHTML = subjects.map(s=>{
+    const seconds = day.bySubject?.[s] || 0;
+    const planned = plannedBy[s] || 0;
+    const width = planned ? Math.min(100,seconds/planned*100) : Math.min(100,seconds/maxPlan*100);
+    return `<div class="subject-row">
+      <div style="width:105px;font-weight:750">${escapeHtml(s)}</div>
+      <div class="bar"><span style="width:${width}%"></span></div>
+      <div style="width:58px;text-align:right;color:var(--muted)">${formatShort(seconds)}</div>
+    </div>`;
+  }).join("");
+}
+function renderHistory(){
+  const keys = Object.keys(data.totals).sort().reverse().slice(0,10);
+  if(!keys.length){
+    historyEl.innerHTML = `<div class="empty">Your study history will appear here.</div>`;
+    return;
+  }
+  historyEl.innerHTML = keys.map(k=>{
+    const d = data.totals[k];
+    return `<div class="history-row">
+      <div><div class="history-day">${dateFromKey(k).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</div>
+      <div class="history-meta">${d.breakCount||0} breaks</div></div>
+      <div class="history-time">${formatShort(d.study||0)}</div>
+    </div>`;
+  }).join("");
+}
+function addBlock(){
+  const subject = $("subjectInput").value.trim();
+  const topic = $("topicInput").value.trim();
+  const start = $("startInput").value;
+  const end = $("endInput").value;
+  const color = $("colorInput").value;
+  const reminderMin = Number($("reminderInput").value);
+  if(!subject || !start || !end){
+    showToast("Enter subject, start time and end time");
+    return;
+  }
+  if(hmToMinutes(end)<=hmToMinutes(start)){
+    showToast("End time must be after start time");
+    return;
+  }
+  const list = getSchedule(selectedDateKey);
+  const overlap = list.find(b=>hmToMinutes(start)<hmToMinutes(b.end) && hmToMinutes(end)>hmToMinutes(b.start));
+  if(overlap){
+    showToast(`Overlaps with ${overlap.subject}`);
+    return;
+  }
+  const block = {id:crypto.randomUUID(),subject,topic,start,end,color,reminderMin};
+  data.schedules[selectedDateKey] = [...list,block];
+  saveData();
+  $("subjectInput").value="";
+  $("topicInput").value="";
+  renderPlanner();
+  showToast(`${subject} added to timetable`);
+}
+function deleteBlock(key,id){
+  data.schedules[key] = getSchedule(key).filter(b=>b.id!==id);
+  saveData();
+  renderPlanner();
+  showToast("Subject removed");
+}
+function clearDay(){
+  const list = getSchedule(selectedDateKey);
+  if(!list.length){showToast("This day is already empty");return}
+  if(!confirm("Clear the timetable for this day?")) return;
+  delete data.schedules[selectedDateKey];
+  saveData();
+  renderPlanner();
+  showToast("Day cleared");
+}
+
+/* -------------------- Session accounting -------------------- */
+function allocateStudySecond(){
+  const block = new Date();
+  const active = getActiveBlock(block);
+  let subject = active ? active.subject : "General Study";
+  let id = active ? active.id : "general";
+
+  if(active){
+    currentSubjectId = active.id;
+    currentSubjectName = active.subject;
+  }else{
+    currentSubjectId = "general";
+    currentSubjectName = "General Study";
+  }
+
+  sessionBySubject[subject] = (sessionBySubject[subject]||0)+1;
+  currentBlockStudySeconds[id] = (currentBlockStudySeconds[id]||0)+1;
+
+  const day = getDayTotals(localDateKey());
+  day.study++;
+  day.bySubject[subject] = (day.bySubject[subject]||0)+1;
+  saveData();
+}
+function commitBreakSecond(){
+  const day = getDayTotals(localDateKey());
+  day.breaks++;
+  saveData();
+}
+function startTimer(){
+  if(timerInterval) return;
+  let lastTick = performance.now();
+  timerInterval = setInterval(()=>{
+    const now = performance.now();
+    const elapsed = Math.max(.5,Math.min(1.5,(now-lastTick)/1000));
+    lastTick = now;
+
+    if(!sessionStarted) return;
+
+    if(currentMode==="study"){
+      sessionStudySeconds++;
+      allocateStudySecond();
+    }else if(currentMode==="break"){
+      sessionBreakSeconds++;
+      commitBreakSecond();
+    }
+
+    updateMainDisplay();
+    renderGoal();
+    renderSubjectHistory();
+  },1000);
+}
+function stopTimer(){
+  clearInterval(timerInterval);
+  timerInterval=null;
+}
+
+/* -------------------- Schedule automation -------------------- */
+function updateSubjectFromClock(forceNotify=false){
+  const active = getActiveBlock();
+  const next = getNextBlock();
+
+  if(active){
+    if(lastActiveSubjectId !== active.id){
+      const previous = lastActiveSubjectId;
+      lastActiveSubjectId = active.id;
+      currentSubjectId = active.id;
+      currentSubjectName = active.subject;
+      subjectNow.textContent = active.subject;
+      subjectSub.textContent = active.topic ? active.topic : `${active.start}–${active.end} study block`;
+
+      if(sessionStarted && previous && previous!==active.id){
+        showToast(`Subject changed → ${active.subject}`);
+        playCue("start");
+        systemNotify("FOCUS — Subject changed", `${active.subject}${active.topic ? " · "+active.topic : ""} is now scheduled.`);
+      }
+    }
+  }else{
+    currentSubjectId = "general";
+    currentSubjectName = "General Study";
+    subjectNow.textContent = "General Study";
+    subjectSub.textContent = next ? `Next: ${next.start} · ${next.subject}` : "No more scheduled blocks today";
+    lastActiveSubjectId = null;
+  }
+
+  if(forceNotify && active && sessionStarted){
+    systemNotify("FOCUS — Start", `${active.subject} is scheduled now.`);
+  }
+}
+function runScheduleChecks(){
+  const now = new Date();
+  const key = `${localDateKey(now)}-${now.getHours()}-${now.getMinutes()}`;
+  if(key!==lastMinuteKey){
+    lastMinuteKey=key;
+    scheduleReminderCheck(now);
+    updateSubjectFromClock();
+    renderPlanner();
+  }
+  nowPill.textContent = now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function scheduleReminderCheck(now){
+  if(!data.settings.reminders) return;
+  const list = getSchedule(localDateKey(now));
+  const nowMinutes = now.getHours()*60+now.getMinutes();
+  list.forEach(block=>{
+    const start = hmToMinutes(block.start);
+    const end = hmToMinutes(block.end);
+    const delta = start - nowMinutes;
+    if(delta === Number(block.reminderMin)){
+      const title = block.reminderMin===0 ? "Subject starting now" : `Subject in ${block.reminderMin} min`;
+      const body = `${block.subject}${block.topic ? " · "+block.topic : ""} (${block.start}–${block.end})`;
+      showReminder(title,body);
+      systemNotify(`FOCUS — ${title}`,body);
+      playCue("start");
+    }
+    if(nowMinutes === end && end !== start){
+      const body = `${block.subject}${block.topic ? " · "+block.topic : ""} (${block.start}–${block.end}) is complete.`;
+      showReminder("Study block finished",body);
+      systemNotify("FOCUS — Study block finished",body);
+      playCue("start");
+    }
+  });
+}
+function showReminder(title,text){
+  reminderTitle.textContent = title;
+  reminderText.textContent = text;
+  reminderBanner.classList.add("show");
+  clearTimeout(reminderHideTimer);
+  reminderHideTimer = setTimeout(()=>reminderBanner.classList.remove("show"),12000);
+}
+
+/* -------------------- Main display -------------------- */
+function updateMainDisplay(){
+  const timerValue = currentMode==="break" ? sessionBreakSeconds : sessionStudySeconds;
+  timerEl.textContent = formatTime(timerValue);
+  studyStat.textContent = formatTime(getDayTotals(localDateKey()).study || 0);
+  breakStat.textContent = formatTime(getDayTotals(localDateKey()).breaks || 0);
+  breakCountEl.textContent = String(getDayTotals(localDateKey()).breakCount || 0);
+
+  if(!sessionStarted){
+    statusText.textContent = "Ready";
+    heroStatus.textContent = "Ready to focus";
+    heroKicker.textContent = "Study Session";
+    modeMessage.textContent = "Start a session when you are ready. Your timetable will switch subjects automatically.";
+    updateSubjectFromClock();
+    return;
+  }
+
+  if(currentMode==="study"){
+    statusText.textContent = "Studying";
+    heroStatus.textContent = "You are focused";
+    heroKicker.textContent = "Deep Focus";
+    modeMessage.textContent = "Study time is being counted. Subject changes follow your timetable automatically.";
+  }else if(currentMode==="checking"){
+    statusText.textContent = "Away";
+    heroStatus.textContent = "You moved away";
+    heroKicker.textContent = "Timer Paused";
+    modeMessage.textContent = "Study timer is frozen. Return within 5 seconds to avoid creating a break.";
+  }else if(currentMode==="break"){
+    statusText.textContent = "Break";
+    heroStatus.textContent = "Break in progress";
+    heroKicker.textContent = "Recharge";
+    modeMessage.textContent = manualBreakTimer ? `Break timer active — ${Math.ceil(manualBreakRemaining/60)} min planned.` : "Break time is being counted. Return to your seat to continue.";
+  }
+
+  updateSubjectFromClock();
+}
+
+/* -------------------- Break management -------------------- */
+let manualBreakRemaining = 0;
+function beginBreak(source="camera"){
+  if(!sessionStarted || currentMode==="break") return;
+  clearTimeout(absenceTimer);
+  absenceTimer=null;
+  currentMode="break";
+  breakReason=source;
+  manualBreakRemaining = source==="manual" ? Math.max(60,Number($("breakMinutes").value)*60) : 0;
+  manualBreakTimer = null;
+  const day = getDayTotals(localDateKey());
+  day.breakCount=(day.breakCount||0)+1;
+  if(source==="camera") showToast("Away for 5 seconds — break started");
+  else {
+    showToast(`Manual ${Math.round(manualBreakRemaining/60)} min break started`);
+    startManualBreakCountdown();
+  }
+  playCue("break");
+  systemNotify("FOCUS — Break started",source==="manual" ? "Your manual break has started." : "You have been away for 5 seconds.");
+  app.classList.remove("running");
+  app.classList.add("break-mode","session-running");
+  manualBreakBtn.textContent="Resume Study";
+  startManualBreakBtn.textContent="End Break";
+  updateMainDisplay();
+}
+function requestAway(){
+  if(!sessionStarted || currentMode==="break") return;
+  if(currentMode==="study"){
+    currentMode="checking";
+    app.classList.remove("running");
+    clearTimeout(absenceTimer);
+    absenceTimer=setTimeout(()=>{
+      if(sessionStarted && currentMode==="checking") beginBreak("camera");
+    },Number(data.settings.absenceMs));
+    updateMainDisplay();
+    showToast(`Study timer paused — away check started`);
+  }
+}
+function returnToStudy(){
+  clearTimeout(absenceTimer);
+  absenceTimer=null;
+  if(!sessionStarted) return;
+  if(currentMode==="break"){
+    if(manualBreakTimer){
+      clearInterval(manualBreakTimer);
+      manualBreakTimer=null;
+    }
+    manualBreakRemaining=0;
+    breakReason=null;
+    startManualBreakBtn.textContent="Start Break";
+  }
+  currentMode="study";
+  app.classList.remove("break-mode");
+  app.classList.add("running","session-running");
+  updateSubjectFromClock(true);
+  updateMainDisplay();
+  showToast("Welcome back — study timer resumed");
+  playCue("start");
+}
+function manualBreakToggle(){
+  if(!sessionStarted) return;
+  if(currentMode==="break"){ returnToStudy(); return; }
+  beginBreak("manual");
+}
+function updateManualBreakCountdown(){
+  if(currentMode!=="break" || breakReason!=="manual" || !manualBreakTimer || manualBreakRemaining<=0) return;
+  manualBreakRemaining--;
+  if(manualBreakRemaining<=0){
+    clearInterval(manualBreakTimer);
+    manualBreakTimer=null;
+    showReminder("Break finished","Your planned break is over. Time to return to your seat.");
+    systemNotify("FOCUS — Break finished","Your planned break is over.");
+    playCue("start");
+    returnToStudy();
+  }
+}
+function startManualBreakCountdown(){
+  if(manualBreakTimer) return;
+  manualBreakTimer = setInterval(updateManualBreakCountdown,1000);
+}
+
+/* -------------------- Camera + MediaPipe -------------------- */
+let cameraStream=null;
+let detector=null;
+let detectorLoading=false;
+let detectionStarted=false;
+let detectionRAF=null;
+let lastInference=0;
+let lastSeated=true;
+let modelError=false;
+
+const INFERENCE_INTERVAL_MS=130;
+let calibrationStartedAt=0;
+let calibrationSamples=[];
+let calibrated=false;
+let baselineNoseY=null;
+let baselineShoulderY=null;
+const HEAD_MOVE_THRESHOLD=.105;
+const SHOULDER_MOVE_THRESHOLD=.095;
+
+function resetCalibration(){
+  calibrationStartedAt=0;
+  calibrationSamples=[];
+  calibrated=false;
+  baselineNoseY=null;
+  baselineShoulderY=null;
+  seatCheck.classList.remove("ok","warn");
+  seatText.textContent="Seated position not calibrated";
+}
+function usable(lm,min=.4){
+  if(!lm) return false;
+  const v=typeof lm.visibility==="number"?lm.visibility:1;
+  const p=typeof lm.presence==="number"?lm.presence:1;
+  return v>=min && p>=.35;
+}
+function extractPose(landmarks){
+  if(!landmarks || landmarks.length<25) return null;
+  const nose=landmarks[0], ls=landmarks[11], rs=landmarks[12];
+  if(!usable(nose,.35)||!usable(ls,.35)||!usable(rs,.35)) return null;
+  return {
+    noseY:nose.y,
+    shoulderY:(ls.y+rs.y)/2
+  };
+}
+function calibrateFromSamples(){
+  if(calibrationSamples.length<8) return false;
+  baselineNoseY=calibrationSamples.reduce((a,s)=>a+s.noseY,0)/calibrationSamples.length;
+  baselineShoulderY=calibrationSamples.reduce((a,s)=>a+s.shoulderY,0)/calibrationSamples.length;
+  calibrated=true;
+  seatCheck.classList.remove("warn");
+  seatCheck.classList.add("ok");
+  seatText.textContent="Seated position calibrated";
+  cameraInfo.textContent="AI is monitoring your seated position.";
+  showToast("Camera calibration complete");
+  return true;
+}
+function evaluatePose(result){
+  const pose=extractPose(result?.landmarks?.[0]);
+  if(!pose){
+    camBadge.textContent="No person detected";
+    seatCheck.classList.remove("ok");
+    seatCheck.classList.add("warn");
+    seatText.textContent="No person in camera view";
+    handleSeatedState(false);
+    return;
+  }
+
+  camBadge.textContent="Person detected";
+  if(!calibrated){
+    if(!calibrationStartedAt){
+      calibrationStartedAt=performance.now();
+      cameraInfo.textContent=`Calibrating… sit normally for ${data.settings.calibrationSeconds} seconds.`;
+    }
+    calibrationSamples.push(pose);
+    if(performance.now()-calibrationStartedAt >= Number(data.settings.calibrationSeconds)*1000) calibrateFromSamples();
+    lastSeated=true;
+    handleSeatedState(true);
+    return;
+  }
+
+  const noseUp=baselineNoseY-pose.noseY;
+  const shoulderUp=baselineShoulderY-pose.shoulderY;
+  const standingLike=noseUp>HEAD_MOVE_THRESHOLD && shoulderUp>SHOULDER_MOVE_THRESHOLD;
+  const seated=!standingLike;
+
+  if(seated){
+    camBadge.textContent="Person seated";
+    seatCheck.classList.remove("warn");
+    seatCheck.classList.add("ok");
+    seatText.textContent="Seated — timer active";
+  }else{
+    camBadge.textContent="Standing / away";
+    seatCheck.classList.remove("ok");
+    seatCheck.classList.add("warn");
+    seatText.textContent="Standing / outside seated position";
+  }
+
+  handleSeatedState(seated);
+}
+function handleSeatedState(seated){
+  if(!sessionStarted) return;
+  if(seated){
+    // Camera presence can cancel the 5-second away check and can end
+    // an automatically-created camera break. It does not end a manual break.
+    if(!lastSeated || currentMode==="checking" || (currentMode==="break" && breakReason==="camera")){
+      returnToStudy();
+    }
+    lastSeated=true;
+  }else{
+    lastSeated=false;
+    requestAway();
+  }
+}
+async function loadDetector(){
+  if(detector || detectorLoading) return;
+  detectorLoading=true;
+  aiStatus.textContent="AI LOADING";
+  aiCheck.classList.remove("ok","warn");
+  cameraInfo.textContent="Loading on-device pose model…";
+  try{
+    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm");
+    const modelUrl="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+    try{
+      detector=await PoseLandmarker.createFromOptions(vision,{
+        baseOptions:{modelAssetPath:modelUrl,delegate:"GPU"},
+        runningMode:"VIDEO",
+        numPoses:1,
+        minPoseDetectionConfidence:.55,
+        minPosePresenceConfidence:.55,
+        minTrackingConfidence:.5
+      });
+    }catch(gpuErr){
+      console.warn("GPU failed; retrying CPU",gpuErr);
+      detector=await PoseLandmarker.createFromOptions(vision,{
+        baseOptions:{modelAssetPath:modelUrl,delegate:"CPU"},
+        runningMode:"VIDEO",
+        numPoses:1,
+        minPoseDetectionConfidence:.55,
+        minPosePresenceConfidence:.55,
+        minTrackingConfidence:.5
+      });
+    }
+    modelError=false;
+    aiStatus.textContent="AI READY";
+    aiCheck.classList.add("ok");
+    cameraInfo.textContent="AI ready. Sit normally in frame for calibration.";
+    startDetectionLoop();
+  }catch(err){
+    modelError=true;
+    aiStatus.textContent="AI ERROR";
+    aiCheck.classList.add("warn");
+    cameraInfo.textContent="AI model could not load. The timer still works; camera automation is unavailable.";
+    console.error(err);
+    showToast("AI model failed to load");
+  }finally{detectorLoading=false}
+}
+function startDetectionLoop(){
+  if(detectionStarted) return;
+  detectionStarted=true;
+  const loop=now=>{
+    if(!sessionStarted || !cameraStream){
+      detectionStarted=false;
+      detectionRAF=null;
+      return;
+    }
+    if(detector && video.readyState>=2 && now-lastInference>=INFERENCE_INTERVAL_MS){
+      lastInference=now;
+      try{
+        const result=detector.detectForVideo(video,now);
+        evaluatePose(result);
+      }catch(err){console.error("Detection error",err)}
+    }
+    detectionRAF=requestAnimationFrame(loop);
+  };
+  detectionRAF=requestAnimationFrame(loop);
+}
+async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){
+    cameraInfo.textContent="Camera access is unavailable here. Use localhost or HTTPS.";
+    cameraCheck.classList.add("warn");
+    showToast("Camera API unavailable");
+    return;
+  }
+  try{
+    cameraInfo.textContent="Requesting camera permission…";
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:720},facingMode:"user"},
+      audio:false
+    });
+    video.srcObject=cameraStream;
+    await video.play();
+    cameraCheck.classList.remove("warn");
+    cameraCheck.classList.add("ok");
+    camBadge.textContent="Camera active";
+    cameraInfo.textContent="Camera connected. AI loads separately.";
+    if(!detector) loadDetector();
+    else startDetectionLoop();
+  }catch(err){
+    cameraCheck.classList.remove("ok");
+    cameraCheck.classList.add("warn");
+    camBadge.textContent="Camera unavailable";
+    cameraInfo.textContent="Camera permission denied or camera already in use. The timer continues without it.";
+    console.error(err);
+    showToast("Could not access camera");
+  }
+}
+function stopCamera(){
+  if(detectionRAF) cancelAnimationFrame(detectionRAF);
+  detectionRAF=null;
+  detectionStarted=false;
+  if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream=null;
+  video.srcObject=null;
+  camBadge.textContent="Camera waiting";
+  cameraCheck.classList.remove("ok");
+}
+async function calibrateCamera(){
+  if(!cameraStream){
+    await startCamera();
+    if(!cameraStream) return;
+  }
+  resetCalibration();
+  calibrationStartedAt=performance.now();
+  calibrationSamples=[];
+  cameraInfo.textContent=`Calibrating… sit normally for ${data.settings.calibrationSeconds} seconds.`;
+  showToast("Sit normally — calibration started");
+}
+
+/* -------------------- Start / end session -------------------- */
+function startSession(){
+  if(sessionStarted) return;
+  resetSessionState();
+  sessionStarted=true;
+  currentMode="study";
+  lastSeated=true;
+  app.classList.remove("break-mode");
+  app.classList.add("running","session-running");
+  startBtn.disabled=true;
+  endBtn.disabled=false;
+  manualBreakBtn.disabled=false;
+  startManualBreakBtn.disabled=false;
+
+  updateMainDisplay();
+  startTimer();
+  updateSubjectFromClock(true);
+  showToast("Study session started");
+  playCue("start");
+  startCamera();
+}
+function endSession(){
+  if(!sessionStarted) return;
+  sessionStarted=false;
+  currentMode="idle";
+  breakReason=null;
+  clearTimeout(absenceTimer);
+  absenceTimer=null;
+  if(manualBreakTimer){clearInterval(manualBreakTimer);manualBreakTimer=null}
+  stopTimer();
+  stopCamera();
+  app.classList.remove("running","break-mode","session-running");
+  startBtn.disabled=false;
+  endBtn.disabled=true;
+  manualBreakBtn.disabled=true;
+  startManualBreakBtn.disabled=true;
+
+  const day=getDayTotals(localDateKey());
+  day.breakCount=Math.max(day.breakCount||0,sessionBreakCount);
+  saveData();
+  updateMainDisplay();
+  renderPlanner();
+  showToast(`Session ended — ${formatTime(sessionStudySeconds)} counted this session`);
+}
+
+/* -------------------- Event handlers -------------------- */
+startBtn.addEventListener("click",startSession);
+endBtn.addEventListener("click",endSession);
+manualBreakBtn.addEventListener("click",manualBreakToggle);
+startManualBreakBtn.addEventListener("click",()=>{
+  if(!sessionStarted) return;
+  if(currentMode==="break") returnToStudy();
+  else beginBreak("manual");
+});
+calibrateBtn.addEventListener("click",calibrateCamera);
+notifyBtn.addEventListener("click",requestNotifications);
+
+focusBtn.addEventListener("click",async()=>{
+  document.body.classList.toggle("focus-mode");
+  const active=document.body.classList.contains("focus-mode");
+  focusBtn.textContent=active?"Exit focus":"Focus mode";
+  if(active){
+    try{
+      if(!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    }catch{}
+    showToast("Focus mode enabled");
+  }else{
+    try{
+      if(document.fullscreenElement) await document.exitFullscreen();
+    }catch{}
+    showToast("Focus mode disabled");
+  }
+});
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement && document.body.classList.contains("focus-mode")){
+    document.body.classList.remove("focus-mode");
+    focusBtn.textContent="Focus mode";
+  }
+});
+
+$("addTaskBtn").addEventListener("click",addTask);
+taskInput.addEventListener("keydown",e=>{if(e.key==="Enter") addTask()});
+
+$("addBlockBtn").addEventListener("click",addBlock);
+$("clearDayBtn").addEventListener("click",clearDay);
+$("copyToTomorrowBtn").addEventListener("click",()=>{
+  copySchedule(selectedDateKey,shiftDate(selectedDateKey,1));
+});
+$("copyFromYesterdayBtn").addEventListener("click",()=>{
+  copySchedule(shiftDate(selectedDateKey,-1),selectedDateKey);
+});
+$("saveGoalBtn").addEventListener("click",()=>{
+  const value=Math.max(.5,Math.min(18,Number(goalInput.value)||6));
+  data.dailyGoalHours=value;
+  saveData();
+  renderGoal();
+  showToast("Daily goal saved");
+});
+$("prevDayBtn").addEventListener("click",()=>{selectedDateKey=shiftDate(selectedDateKey,-1);renderPlanner()});
+$("nextDayBtn").addEventListener("click",()=>{selectedDateKey=shiftDate(selectedDateKey,1);renderPlanner()});
+$("todayBtn").addEventListener("click",()=>{selectedDateKey=localDateKey();renderPlanner()});
+
+reminderDismissBtn.addEventListener("click",()=>reminderBanner.classList.remove("show"));
+reminderStartBtn.addEventListener("click",()=>{
+  reminderBanner.classList.remove("show");
+  if(!sessionStarted) startSession();
+});
+$("settingsBtn").addEventListener("click",()=>{
+  $("absenceInput").value=String(data.settings.absenceMs);
+  $("reminderToggle").value=data.settings.reminders?"on":"off";
+  $("soundToggle").value=data.settings.sound?"on":"off";
+  $("calibrationSeconds").value=String(data.settings.calibrationSeconds);
+  settingsModal.classList.add("show");
+});
+$("closeSettingsBtn").addEventListener("click",()=>settingsModal.classList.remove("show"));
+settingsModal.addEventListener("click",e=>{
+  if(e.target===settingsModal) settingsModal.classList.remove("show");
+});
+$("saveSettingsBtn").addEventListener("click",()=>{
+  data.settings.absenceMs=Number($("absenceInput").value);
+  data.settings.reminders=$("reminderToggle").value==="on";
+  data.settings.sound=$("soundToggle").value==="on";
+  data.settings.calibrationSeconds=Number($("calibrationSeconds").value);
+  saveData();
+  settingsModal.classList.remove("show");
+  resetCalibration();
+  updateNotificationUI();
+  showToast("Settings saved");
+});
+$("exportDataBtn").addEventListener("click",exportBackup);
+$("importDataBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{
+  const file=e.target.files?.[0];
+  if(file) importBackup(file);
+  e.target.value="";
+});
+
+/* -------------------- Cross-tab / page visibility -------------------- */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+    runScheduleChecks();
+    renderPlanner();
+  }
+});
+
+/* -------------------- Initialize -------------------- */
+updateNotificationUI();
+renderPlanner();
+renderTaskList();
+renderWeekly();
+updateMainDisplay();
+setInterval(runScheduleChecks,1000);
+runScheduleChecks();
+</script>
+</body>
+</html>
